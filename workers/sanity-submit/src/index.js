@@ -1,14 +1,22 @@
 /**
  * 義家藝館 — Sanity 投稿代理
  *
- * POST /submit/freedom-door   multipart: title, authorName, concept, outfitData, image
- * POST /submit/freedom-person application/json: { answer }
+ * POST /submit/freedom-door   multipart: title, authorName, concept, outfitData, image, turnstileToken
+ * POST /submit/freedom-person application/json: { answer, turnstileToken }
  * GET  /health
+ *
+ * 防護：
+ *  1. 來源檢查：POST 必須帶有 ALLOWED_ORIGINS 名單內的 Origin
+ *  2. 次數限制：每個 IP 每分鐘最多 10 筆（wrangler.toml 的 SUBMIT_LIMITER）
+ *  3. 人機驗證：有設定 TURNSTILE_SECRET_KEY 時，必須通過 Cloudflare Turnstile
+ *  系統錯誤只回通用訊息，詳細原因寫進 Cloudflare Logs（console.error）
  */
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8MB
 const MAX_ANSWER_CHARS = 2000;
 const MAX_CONCEPT_CHARS = 200;
+
+const GENERIC_ERROR = "投稿失敗，請稍後再試。";
 
 function parseAllowedOrigins(env) {
   return String(env.ALLOWED_ORIGINS || "")
@@ -19,20 +27,16 @@ function parseAllowedOrigins(env) {
 
 function corsHeaders(origin, env) {
   const allowed = parseAllowedOrigins(env);
-  const ok =
-    origin &&
-    (allowed.includes(origin) ||
-      allowed.includes("*") ||
-      // 本機開發常見 port
-      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+  const ok = Boolean(origin) && allowed.includes(origin);
 
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
   };
   if (ok) headers["Access-Control-Allow-Origin"] = origin;
-  return { ok: Boolean(ok), headers };
+  return { ok, headers };
 }
 
 function json(data, status, extraHeaders = {}) {
@@ -54,6 +58,48 @@ function requireConfig(env) {
   }
   return { projectId, dataset, token };
 }
+
+function clientIp(request) {
+  return request.headers.get("CF-Connecting-IP") || "unknown";
+}
+
+/** 每個 IP 每分鐘上限（設定在 wrangler.toml）。本機未綁定時略過。 */
+async function checkRateLimit(request, env) {
+  if (!env.SUBMIT_LIMITER || typeof env.SUBMIT_LIMITER.limit !== "function") return true;
+  const { success } = await env.SUBMIT_LIMITER.limit({ key: clientIp(request) });
+  return success;
+}
+
+function turnstileEnabled(env) {
+  return Boolean(String(env.TURNSTILE_SECRET_KEY || "").trim());
+}
+
+/** 驗證 Cloudflare Turnstile；未設定 secret 時略過（方便分階段上線）。 */
+async function verifyTurnstile(env, token, request) {
+  if (!turnstileEnabled(env)) return true;
+  const response = String(token || "").trim();
+  if (!response) return false;
+
+  const body = new FormData();
+  body.append("secret", String(env.TURNSTILE_SECRET_KEY).trim());
+  body.append("response", response);
+  body.append("remoteip", clientIp(request));
+
+  const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    body,
+  });
+  const outcome = await res.json().catch(() => ({}));
+  if (!outcome.success) {
+    console.warn("Turnstile 驗證未通過：", JSON.stringify(outcome["error-codes"] || []));
+  }
+  return Boolean(outcome.success);
+}
+
+const TURNSTILE_FAILED = {
+  status: 403,
+  body: { ok: false, error: "人機驗證未通過，請重新整理頁面後再試。" },
+};
 
 async function uploadImage(env, bytes, contentType) {
   const { projectId, dataset, token } = requireConfig(env);
@@ -104,6 +150,11 @@ async function handleFreedomDoor(request, env) {
   }
 
   const form = await request.formData();
+
+  if (!(await verifyTurnstile(env, form.get("turnstileToken"), request))) {
+    return TURNSTILE_FAILED;
+  }
+
   const title = String(form.get("title") || "").trim();
   const authorName = String(form.get("authorName") || "").trim();
   const concept = String(form.get("concept") || "").trim();
@@ -154,6 +205,10 @@ async function handleFreedomPerson(request, env) {
     return { status: 400, body: { ok: false, error: "請傳送 JSON" } };
   }
 
+  if (!(await verifyTurnstile(env, payload?.turnstileToken, request))) {
+    return TURNSTILE_FAILED;
+  }
+
   const answer = String(payload?.answer || "").trim();
   if (!answer) return { status: 400, body: { ok: false, error: "請輸入回答" } };
   if (answer.length > MAX_ANSWER_CHARS) {
@@ -183,8 +238,8 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
-      if (origin && !originOk) {
-        return json({ ok: false, error: "Origin 未允許" }, 403);
+      if (!originOk) {
+        return json({ ok: false, error: "來源未允許" }, 403);
       }
       return new Response(null, { status: 204, headers: cors });
     }
@@ -195,6 +250,8 @@ export default {
           ok: true,
           hasProjectId: Boolean(String(env.SANITY_PROJECT_ID || "").trim()),
           hasToken: Boolean(String(env.SANITY_WRITE_TOKEN || "").trim()),
+          hasTurnstile: turnstileEnabled(env),
+          hasRateLimit: Boolean(env.SUBMIT_LIMITER),
         },
         200,
         cors
@@ -205,18 +262,17 @@ export default {
       return json({ ok: false, error: "Method not allowed" }, 405, cors);
     }
 
-    if (origin && !originOk) {
-      return json(
-        {
-          ok: false,
-          error: `Origin 未允許：${origin}。請在 Worker 的 ALLOWED_ORIGINS 加入此網域。`,
-        },
-        403,
-        cors
-      );
+    // 沒帶 Origin（例如用程式直接送）或不在名單內，一律拒絕
+    if (!originOk) {
+      console.warn("拒絕來源：", origin || "(無 Origin)");
+      return json({ ok: false, error: "來源未允許" }, 403, cors);
     }
 
     try {
+      if (!(await checkRateLimit(request, env))) {
+        return json({ ok: false, error: "送出太頻繁，請稍等一分鐘後再試。" }, 429, cors);
+      }
+
       let result;
       if (url.pathname === "/submit/freedom-door") {
         result = await handleFreedomDoor(request, env);
@@ -227,11 +283,9 @@ export default {
       }
       return json(result.body, result.status, cors);
     } catch (err) {
-      return json(
-        { ok: false, error: err?.message || String(err) },
-        500,
-        cors
-      );
+      // 詳細原因只記在 Cloudflare Logs，不回傳給訪客
+      console.error("投稿處理失敗：", err?.stack || err?.message || String(err));
+      return json({ ok: false, error: GENERIC_ERROR }, 500, cors);
     }
   },
 };

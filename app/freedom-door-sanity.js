@@ -1,6 +1,5 @@
 /* 推開自由門特展 — Sanity 讀寫
- * 正式投稿請走 Cloudflare Worker（window.SUBMISSION_API_URL）
- * 本機除錯才可暫時設定 SANITY_WRITE_TOKEN（勿提交到 GitHub）
+ * 投稿一律走 Cloudflare Worker（window.SUBMISSION_API_URL），前端不放任何 token
  */
 
 (function () {
@@ -14,10 +13,6 @@
     return String(window.SANITY_DATASET || "production").trim();
   }
 
-  function writeToken() {
-    return String(window.SANITY_WRITE_TOKEN || "").trim();
-  }
-
   function submissionApiBase() {
     return String(window.SUBMISSION_API_URL || "").trim().replace(/\/+$/, "");
   }
@@ -26,12 +21,8 @@
     return Boolean(submissionApiBase());
   }
 
-  function canWriteDirect() {
-    return Boolean(projectId() && writeToken());
-  }
-
   function canWrite() {
-    return canWriteViaApi() || canWriteDirect();
+    return canWriteViaApi();
   }
 
   function canRead() {
@@ -60,43 +51,9 @@
     throw lastError || new Error("Sanity query failed");
   }
 
-  async function mutateSanity(mutations) {
-    const url = `https://${projectId()}.api.sanity.io/v1/data/mutate/${dataset()}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${writeToken()}`,
-      },
-      body: JSON.stringify({ mutations }),
-    });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      throw new Error(`Sanity mutate failed: HTTP ${res.status} ${detail}`);
-    }
-    return res.json();
-  }
-
-  async function uploadImageBlob(blob) {
-    const url = `https://${projectId()}.api.sanity.io/v1/assets/images/${dataset()}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": blob.type || "image/png",
-        Authorization: `Bearer ${writeToken()}`,
-      },
-      body: blob,
-    });
-    if (!res.ok) throw new Error(`Sanity image upload failed: HTTP ${res.status}`);
-    const payload = await res.json();
-    const doc = payload.document || payload;
-    const ref = doc._id;
-    const dimensions = doc.metadata?.dimensions;
-    return {
-      _type: "image",
-      asset: { _type: "reference", _ref: ref },
-      ...(dimensions ? { alt: "推開自由門體驗作品" } : {}),
-    };
+  async function turnstileToken() {
+    const ts = window.FifiTurnstile;
+    return ts && ts.enabled() ? ts.getToken() : "";
   }
 
   async function createSubmissionViaApi({ title, authorName, concept, imageBlob, outfitData }) {
@@ -108,6 +65,7 @@
     if (imageBlob) {
       form.append("image", imageBlob, "freedom-door.png");
     }
+    form.append("turnstileToken", await turnstileToken());
 
     const res = await fetch(`${submissionApiBase()}/submit/freedom-door`, {
       method: "POST",
@@ -167,17 +125,6 @@
       return createSubmissionViaApi({ title, authorName, concept, imageBlob, outfitData });
     }
 
-    if (canWriteDirect()) {
-      const imageField = imageBlob ? await uploadImageBlob(imageBlob) : undefined;
-      const doc = {
-        _type: "freedomDoorSubmission",
-        ...base,
-        ...(imageField ? { image: imageField } : {}),
-      };
-      await mutateSanity([{ create: doc }]);
-      return { ok: true, mode: "sanity", message: "已上傳，作品已公開於作品牆。" };
-    }
-
     const dataUrl = imageBlob ? await blobToDataUrl(imageBlob) : "";
     try {
       saveLocalSubmission({
@@ -228,7 +175,7 @@
         console.warn("讀取 Sanity 作品牆失敗：", err);
         const origin = window.location.origin || "你的網站網址";
         throw new Error(
-          `無法從 Sanity 讀取作品（${err?.message || err}）。請到 sanity.io/manage → API → CORS origins 加入 ${origin}，並勾選 Allow credentials。若用 Live Server，也請加入 http://127.0.0.1:5500。`
+          `無法從 Sanity 讀取作品（${err?.message || err}）。請到 sanity.io/manage → API → CORS origins 加入 ${origin}（網站網域不需勾選 Allow credentials）。若用 Live Server，也請加入 http://127.0.0.1:5500。`
         );
       }
     }

@@ -44,11 +44,12 @@
   // Cloudflare Worker 投稿 API（結尾不要斜線）
   // 設定步驟見 workers/sanity-submit/SETUP.txt
   window.SUBMISSION_API_URL = "https://fifi-sanity-submit.yijia-art-submit.workers.dev";
-  // 正式站務必留空；token 只存在 Cloudflare Worker secret
-  window.SANITY_WRITE_TOKEN = "";
+  // Cloudflare Turnstile 人機驗證的「Site Key」（公開的那組，可以放這裡）
+  // 留空 = 不做人機驗證。Secret Key 絕對不要放這裡，只存在 Cloudflare Worker secret
+  window.TURNSTILE_SITE_KEY = "";
 </script>
 <script src="./app/sanity-normalize.js?v=20260827a"></script>
-<script src="./app/app.js?v=20261020c"></script>
+<script src="./app/app.js?v=20261130a"></script>
 <script src="./app/inner-pages.js?v=20260829c"></script>
 
 </body>

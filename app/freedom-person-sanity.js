@@ -1,6 +1,5 @@
 /* 成為自由人特展 — 自由徵稿
- * 正式投稿請走 Cloudflare Worker（window.SUBMISSION_API_URL）
- * 本機除錯才可暫時設定 SANITY_WRITE_TOKEN（勿提交到 GitHub）
+ * 投稿一律走 Cloudflare Worker（window.SUBMISSION_API_URL），前端不放任何 token
  */
 
 (function () {
@@ -14,10 +13,6 @@
     return String(window.SANITY_DATASET || "production").trim();
   }
 
-  function writeToken() {
-    return String(window.SANITY_WRITE_TOKEN || "").trim();
-  }
-
   function submissionApiBase() {
     return String(window.SUBMISSION_API_URL || "").trim().replace(/\/+$/, "");
   }
@@ -26,12 +21,8 @@
     return Boolean(submissionApiBase());
   }
 
-  function canWriteDirect() {
-    return Boolean(projectId() && writeToken());
-  }
-
   function canWrite() {
-    return canWriteViaApi() || canWriteDirect();
+    return canWriteViaApi();
   }
 
   function canRead() {
@@ -60,28 +51,19 @@
     throw lastError || new Error("Sanity query failed");
   }
 
-  async function mutateSanity(mutations) {
-    const url = `https://${projectId()}.api.sanity.io/v1/data/mutate/${dataset()}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${writeToken()}`,
-      },
-      body: JSON.stringify({ mutations }),
-    });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      throw new Error(`Sanity mutate failed: HTTP ${res.status} ${detail}`);
-    }
-    return res.json();
+  async function turnstileToken() {
+    const ts = window.FifiTurnstile;
+    return ts && ts.enabled() ? ts.getToken() : "";
   }
 
   async function createSubmissionViaApi({ answer }) {
     const res = await fetch(`${submissionApiBase()}/submit/freedom-person`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answer: String(answer || "").trim() }),
+      body: JSON.stringify({
+        answer: String(answer || "").trim(),
+        turnstileToken: await turnstileToken(),
+      }),
     });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok || !payload.ok) {
@@ -118,11 +100,6 @@
 
     if (canWriteViaApi()) {
       return createSubmissionViaApi({ answer: text });
-    }
-
-    if (canWriteDirect()) {
-      await mutateSanity([{ create: { _type: "freedomPersonSubmission", ...base } }]);
-      return { ok: true, mode: "sanity", message: "已送出，回答已公開於徵稿牆。" };
     }
 
     saveLocalSubmission({

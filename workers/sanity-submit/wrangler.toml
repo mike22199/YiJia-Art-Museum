@@ -5,9 +5,19 @@ name = "fifi-sanity-submit"
 main = "src/index.js"
 compatibility_date = "2026-07-01"
 
-# 非機密設定可寫在這裡；SANITY_WRITE_TOKEN 請用 secrets 設定，不要寫進本檔
+# 非機密設定可寫在這裡；SANITY_WRITE_TOKEN、TURNSTILE_SECRET_KEY 請用 secrets 設定，不要寫進本檔
 [vars]
 SANITY_PROJECT_ID = "nmwx8mr7"
 SANITY_DATASET = "production"
-# 逗號分隔；部署後請改成你的 GitHub Pages 網域（可含本機）
-ALLOWED_ORIGINS = "https://mike22199.github.io,https://narrativevessel.org,https://www.narrativevessel.org,http://127.0.0.1:5500,http://localhost:5500,http://127.0.0.1:8080,http://localhost:8080"
+# 逗號分隔，只有這些網址可以投稿（必須完全相同，含 https 與 www）
+# 本機測試時可暫時加上 http://127.0.0.1:5500 之類的網址，測完記得拿掉再部署
+ALLOWED_ORIGINS = "https://mike22199.github.io,https://narrativevessel.org,https://www.narrativevessel.org"
+
+# 投稿次數限制：每個 IP 每分鐘最多 10 筆（period 只能是 10 或 60 秒）
+[[ratelimits]]
+name = "SUBMIT_LIMITER"
+namespace_id = "2001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60

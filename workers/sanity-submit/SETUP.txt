@@ -53,17 +53,19 @@
 ------------------------------------------------------------
 用記事本打開同資料夾的 wrangler.toml，找到：
 
-  ALLOWED_ORIGINS = "http://127.0.0.1:5500,..."
+  ALLOWED_ORIGINS = "..."
 
-改成包含你的 GitHub Pages 網址，例如：
+只放正式網站的網址，例如：
 
-  ALLOWED_ORIGINS = "https://你的帳號.github.io,http://127.0.0.1:5500,http://localhost:5500,http://127.0.0.1:8080,http://localhost:8080"
+  ALLOWED_ORIGINS = "https://mike22199.github.io,https://narrativevessel.org,https://www.narrativevessel.org"
 
 注意：
   - 若 Pages 網址是 https://xxx.github.io/FIFI_Web_Decap/ ，Origin 仍是 https://xxx.github.io
     （不要加路徑 /FIFI_Web_Decap）
   - 多個網址用英文逗號分隔，不要有空白結尾問題即可
   - 改完要重新 deploy 才會生效
+  - 沒帶來源（例如有人用程式直接送）或來源不在名單內的投稿，一律拒絕
+  - 本機測試時可暫時加上 http://127.0.0.1:5500 等網址，測完記得拿掉再 deploy
 
 ------------------------------------------------------------
 第 5 步：把 Sanity Token 存成 Worker 密鑰
@@ -92,7 +94,7 @@
   https://fifi-sanity-submit.你的子網域.workers.dev/health
 
 應看到類似：
-  {"ok":true,"hasProjectId":true,"hasToken":true}
+  {"ok":true,"hasProjectId":true,"hasToken":true,"hasTurnstile":false,"hasRateLimit":true}
 
 若 hasToken 是 false，回到第 5 步重設 secret。
 
@@ -107,9 +109,8 @@
 
   window.SUBMISSION_API_URL = "https://fifi-sanity-submit.你的子網域.workers.dev";
 
-確認：
-  window.SANITY_WRITE_TOKEN = "";
-  （正式站務必留空）
+注意：前端已經沒有「用 token 直接寫入 Sanity」的功能，
+index.html 也不能放任何 Sanity token。
 
 存檔後，把變更推上 GitHub，等 GitHub Pages 更新。
 
@@ -120,7 +121,52 @@
 請到 sanity.io/manage → API → CORS origins：
   - 加入你的 GitHub Pages Origin（https://xxx.github.io）
   - 本機測試可加 http://127.0.0.1:5500
-  - 可勾選 Allow credentials（依你現有設定）
+  - 網站網域「不要」勾選 Allow credentials（只有 Studio 的網址需要勾）
+
+------------------------------------------------------------
+第 8.5 步：Cloudflare Turnstile 人機驗證（防機器人灌投稿）
+------------------------------------------------------------
+A. 建立驗證元件，取得兩組金鑰
+  1) 開啟 https://dash.cloudflare.com → 選你的帳號 → 左側找「Turnstile」
+  2) 按「Add widget」（新增小工具）
+       Widget name：義家藝館投稿
+       Hostname：加入 narrativevessel.org、www.narrativevessel.org、mike22199.github.io
+       Widget mode：Managed（受管理）
+  3) 按 Create，畫面會顯示兩組金鑰：
+       Site Key（公開的）→ 等一下填進 index.html
+       Secret Key（機密的）→ 只存在 Worker，不能放進網站或 GitHub
+
+B. 把 Secret Key 存進 Worker（在 workers\sanity-submit 資料夾）
+     npm run secret:turnstile
+   貼上 Secret Key → Enter
+   （等同：npx wrangler secret put TURNSTILE_SECRET_KEY）
+
+C. 把 Site Key 填進網站
+   打開專案根目錄的 index.html，找到：
+     window.TURNSTILE_SITE_KEY = "";
+   在引號中間貼上 Site Key，存檔後推上 GitHub。
+
+D. 部署順序（很重要）
+   1) 先推 index.html（含 Site Key）上 GitHub，等網站更新完成
+   2) 再做 B（設 Secret Key）
+   設了 Secret Key 之後 Worker 才會開始要求驗證；
+   如果網站還沒有 Site Key 就先設 Secret Key，投稿會全部失敗。
+   設完到 /health 確認 "hasTurnstile": true。
+
+E. 想暫時關掉驗證
+     npx wrangler secret delete TURNSTILE_SECRET_KEY
+   （網站上的 Site Key 可以留著，不影響）
+
+訪客會看到什麼：大部分人什麼都不會看到；
+少數被判定可疑的訪客，按送出後畫面下方會出現一個小方框，點一下就好。
+
+------------------------------------------------------------
+投稿次數限制
+------------------------------------------------------------
+wrangler.toml 裡的 [[ratelimits]] 設定每個 IP 每分鐘最多 10 筆，
+超過會顯示「送出太頻繁，請稍等一分鐘後再試」。
+要調整就改 limit 的數字，再 npm run deploy。
+（注意：同一個 Wi-Fi 底下的人共用同一個 IP）
 
 ------------------------------------------------------------
 第 9 步：實際測試
@@ -144,8 +190,17 @@
 ------------------------------------------------------------
 常見問題
 ------------------------------------------------------------
-Q：投稿失敗，訊息含 Origin 未允許
+Q：投稿失敗，訊息是「來源未允許」
 A：把瀏覽器網址列的「協定+網域」（不含路徑）加入 ALLOWED_ORIGINS，再 deploy。
+
+Q：投稿失敗，訊息是「投稿失敗，請稍後再試」
+A：為了安全，詳細原因不會顯示給訪客。到 Cloudflare Dashboard →
+   Workers & Pages → fifi-sanity-submit → Logs 查看；
+   或在 workers\sanity-submit 資料夾執行 npx wrangler tail 即時看紀錄。
+
+Q：投稿失敗，訊息是「人機驗證未通過」
+A：確認 index.html 的 Site Key 和 Worker 的 Secret Key 是同一個 widget 的；
+   網站網域有加進 Turnstile 的 Hostname。
 
 Q：health 顯示 hasToken:false
 A：重新執行 npm run secret:token，再測 /health。
@@ -154,7 +209,7 @@ Q：Sanity 沒有新文件
 A：檢查 token 權限是否為 Editor；到 Cloudflare Dashboard → Workers → 該 Worker → Logs 看錯誤。
 
 Q：我還可以暫時在本機貼 SANITY_WRITE_TOKEN 嗎？
-A：可以，但僅本機除錯。有設 SUBMISSION_API_URL 時會優先走 Worker，不會用前端 token。
+A：不行，這個功能已經拿掉了。投稿一律經過 Worker。
 
 Q：要付費嗎？
 A：Cloudflare Workers 免費方案對藝館投稿流量通常足夠；Sanity Free 亦同。詳見先前評估。
@@ -163,5 +218,5 @@ A：Cloudflare Workers 免費方案對藝館投稿流量通常足夠；Sanity Fr
 API 路徑一覽（供除錯）
 ------------------------------------------------------------
 GET  /health
-POST /submit/freedom-door     multipart: title, authorName, concept, outfitData, image
-POST /submit/freedom-person   JSON: { "answer": "..." }
+POST /submit/freedom-door     multipart: title, authorName, concept, outfitData, image, turnstileToken
+POST /submit/freedom-person   JSON: { "answer": "...", "turnstileToken": "..." }

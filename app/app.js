@@ -1262,9 +1262,10 @@ const ROUTE_SCRIPT_SRC = {
   archiveLoader: "./app/archive-content-loader.js?v=20261020b",
   researchLoader: "./app/research-content-loader.js?v=20261020b",
   archivePages: "./app/archive-pages.js?v=20261020b",
-  doorSanity: "./app/freedom-door-sanity.js?v=20260827a",
+  turnstile: "./app/turnstile.js?v=20261130a",
+  doorSanity: "./app/freedom-door-sanity.js?v=20261130a",
   door: "./app/freedom-door.js?v=20260829a",
-  personSanity: "./app/freedom-person-sanity.js?v=20260827b",
+  personSanity: "./app/freedom-person-sanity.js?v=20261130a",
   person: "./app/freedom-person.js?v=20260919a",
 };
 
@@ -1336,10 +1337,12 @@ async function ensureScriptsForRoute(route) {
     await ensureFolderContent();
   }
   if (id === "exhibition-left" && section === "experience") {
+    await loadScriptOnce(ROUTE_SCRIPT_SRC.turnstile);
     await loadScriptOnce(ROUTE_SCRIPT_SRC.doorSanity);
     await loadScriptOnce(ROUTE_SCRIPT_SRC.door);
   }
   if (id === "exhibition-right" && section === "experience") {
+    await loadScriptOnce(ROUTE_SCRIPT_SRC.turnstile);
     await loadScriptOnce(ROUTE_SCRIPT_SRC.personSanity);
     await loadScriptOnce(ROUTE_SCRIPT_SRC.person);
   }
