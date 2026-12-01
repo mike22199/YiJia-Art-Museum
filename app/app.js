@@ -359,11 +359,15 @@ function bindMuseumStageFit(stage) {
 
   const update = () => {
     const vv = window.visualViewport;
-    const vw = Math.round(vv?.width ?? window.innerWidth);
-    const vh = Math.round(vv?.height ?? window.innerHeight);
-    // 一律 contain：完整顯示 1920×1080，所有視窗尺寸行為一致
+    const vw = Math.max(1, Math.round(vv?.width ?? window.innerWidth));
+    const vh = Math.max(1, Math.round(vv?.height ?? window.innerHeight));
+    // 一律 contain：完整顯示 1920×1080。用實際寬高縮放，不用 transform，
+    // 避免 iOS 把 1920px 畫布當成整頁寬度、只看到左上角裁切。
     const scale = Math.min(vw / 1920, vh / 1080);
     inner.style.setProperty("--home-scale", String(scale));
+    inner.style.width = `${Math.round(1920 * scale)}px`;
+    inner.style.height = `${Math.round(1080 * scale)}px`;
+    inner.style.transform = "none";
     stage.dataset.fit = "contain";
   };
 

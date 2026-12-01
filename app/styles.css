@@ -1457,11 +1457,11 @@ body.isHomePage .mainHome{
 .museumStageInner{
   position: relative;
   flex: none;
-  width: 1920px;
-  height: 1080px;
-  transform: scale(var(--home-scale, 1));
+  /* 先用 CSS contain，避免 JS 還沒跑或 iOS 遇到 1920px 畫布時只看到左上角裁切 */
+  width: min(100vw, calc(100svh * 16 / 9));
+  height: min(100svh, calc(100vw * 9 / 16));
+  transform: none;
   transform-origin: center center;
-  will-change: transform;
 }
 .museumPhoto,
 .museumPhoto--base{
@@ -1604,6 +1604,7 @@ body.isHomePage .mainHome{
   width: var(--art-d-w, 100%);
   height: var(--art-d-h, 100%);
   opacity: 1;
+  z-index: 1;
 }
 .museumSwapArt--shine{
   left: var(--art-s-l, 0%);
@@ -1611,6 +1612,7 @@ body.isHomePage .mainHome{
   width: var(--art-s-w, 100%);
   height: var(--art-s-h, 100%);
   opacity: 0;
+  z-index: 2;
 }
 .museumSwapArt--hover{
   left: var(--art-h-l, 0%);
@@ -1618,6 +1620,7 @@ body.isHomePage .mainHome{
   width: var(--art-h-w, 100%);
   height: var(--art-h-h, 100%);
   opacity: 0;
+  z-index: 3;
 }
 @keyframes museumPropGlowBlink{
   0%, 100%{ opacity: .18; }
@@ -1635,10 +1638,23 @@ body.isHomePage .mainHome{
   animation: museumPropGlowBlink 2.2s ease-in-out infinite;
 }
 .museumProp--banner-left .museumSwapArt--hover,
-.museumProp--banner-right .museumSwapArt--hover,
+.museumProp--banner-right .museumSwapArt--hover{
+  /* 彈出圖疊在建築前面，不要用 screen 混進牆面 */
+  mix-blend-mode: normal;
+}
 .museumProp--door .museumSwapArt--default,
 .museumProp--door .museumSwapArt--hover{
   mix-blend-mode: screen;
+}
+.museumProp--banner-left:hover,
+.museumProp--banner-left:focus-visible,
+.museumProp--banner-right:hover,
+.museumProp--banner-right:focus-visible,
+.museumStageInner:has(.museumNavItem--left:hover) .museumProp--banner-left,
+.museumStageInner:has(.museumNavItem--left:focus-visible) .museumProp--banner-left,
+.museumStageInner:has(.museumNavItem--right:hover) .museumProp--banner-right,
+.museumStageInner:has(.museumNavItem--right:focus-visible) .museumProp--banner-right{
+  z-index: 8;
 }
 /* 門：待機用 hover 圖在 shine 座標閃爍；打開時改到 hover 座標並停閃 */
 .museumProp--door .museumSwapArt--hover{
@@ -1784,6 +1800,12 @@ body.isHomePage .mainHome{
   .museumNavItem:active .museumSwapArt--hover{
     opacity: 1;
     animation: none;
+  }
+  .museumProp--banner-left:active,
+  .museumProp--banner-right:active,
+  .museumStageInner:has(.museumNavItem--left:active) .museumProp--banner-left,
+  .museumStageInner:has(.museumNavItem--right:active) .museumProp--banner-right{
+    z-index: 8;
   }
   .museumProp--banner-left:active .museumSwapArt--hover,
   .museumProp--banner-right:active .museumSwapArt--hover,
