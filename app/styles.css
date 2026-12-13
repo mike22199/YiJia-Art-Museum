@@ -1412,7 +1412,7 @@ button, input, textarea{ font-family:inherit; }
 /* ====== 義家藝館首頁（博物館立面） ====== */
 
 body.isHomePage{
-  background: #e8e4dc;
+  background: #E5D9C1;
   overflow: hidden;
 }
 body.isHomePage .topbar{
@@ -1452,7 +1452,7 @@ body.isHomePage .mainHome{
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #e8e4dc;
+  background: #E5D9C1;
 }
 .museumStageInner{
   position: relative;
@@ -1485,7 +1485,7 @@ body.isHomePage .mainHome{
 .museumSideLogosCover{
   position: absolute;
   inset: -4%;
-  background: #e8e4dc;
+  background: #E5D9C1;
   border-radius: 2px;
 }
 .museumSideLogosImg,

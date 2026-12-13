@@ -52,7 +52,7 @@
       "href": "#archive/videos"
     }
   ],
-  "homeImage": "./assets/images/home/BG_new_0930.png",
+  "homeImage": "./assets/images/home/BG_new_1213.png",
   "homeIntro": {
     "enabled": true,
     "gif": "./assets/images/home/Home-intro_Final.gif",
@@ -64,10 +64,10 @@
     "offsetY": "-2.3%"
   },
   "homeLayers": {
-    "base": "./assets/images/home/BG_new_0930.png",
+    "base": "./assets/images/home/BG_new_1213.png",
     "door": {
-      "default": "./assets/images/home/door.png",
-      "hover": "./assets/images/home/Door-Open.png",
+      "default": "./assets/images/home/Door_new.png",
+      "hover": "./assets/images/home/Door-Open_new.png",
       "left": "44.7%",
       "top": "63.9%",
       "width": "11.1%",
@@ -94,76 +94,76 @@
       }
     },
     "bannerLeft": {
-      "default": "./assets/images/home/Banner-Left_new.png",
-      "hover": "./assets/images/home/Banner-Left-Open_new.png",
-      "left": "21.59%",
-      "top": "38.82%",
-      "width": "5.73%",
-      "height": "38.93%",
+      "default": "./assets/images/home/Banner-Left_new_1213.png",
+      "hover": "./assets/images/home/Banner-Left-Open_new_1213.png",
+      "left": "19.43%",
+      "top": "36.9%",
+      "width": "10.24%",
+      "height": "42.81%",
       "states": {
         "default": {
-          "left": "21.59%",
-          "top": "38.82%",
-          "width": "5.73%",
-          "height": "38.93%"
+          "left": "19.43%",
+          "top": "36.9%",
+          "width": "10.24%",
+          "height": "42.81%"
         },
         "shine": {
-          "left": "19.06%",
-          "top": "34.95%",
-          "width": "10.59%",
-          "height": "46.70%"
+          "left": "19.4%",
+          "top": "36.88%",
+          "width": "10.29%",
+          "height": "42.98%"
         },
         "hover": {
-          "left": "18.42%",
-          "top": "34.69%",
-          "width": "12.13%",
-          "height": "47.58%"
+          "left": "18.89%",
+          "top": "36.87%",
+          "width": "11.43%",
+          "height": "42.79%"
         }
       },
-      "shine": "./assets/images/home/Banner-Left-Shining_new.png"
+      "shine": "./assets/images/home/Banner-Left-Shining_new_1213.png"
     },
     "bannerRight": {
-      "default": "./assets/images/home/Banner-Right_new.png",
-      "hover": "./assets/images/home/Banner-Right-Open_new.png",
-      "left": "72.8%",
-      "top": "38.91%",
-      "width": "5.94%",
-      "height": "39.68%",
+      "default": "./assets/images/home/Banner-Right_new_1213.png",
+      "hover": "./assets/images/home/Banner-Right-Open_new_1213.png",
+      "left": "70.58%",
+      "top": "36.88%",
+      "width": "10.01%",
+      "height": "42.73%",
       "states": {
         "default": {
-          "left": "72.8%",
-          "top": "38.91%",
-          "width": "5.94%",
-          "height": "39.68%"
+          "left": "70.58%",
+          "top": "36.88%",
+          "width": "10.01%",
+          "height": "42.73%"
         },
         "shine": {
-          "left": "70.40%",
-          "top": "34.17%",
-          "width": "10.75%",
-          "height": "49.01%"
+          "left": "70.53%",
+          "top": "36.86%",
+          "width": "10.05%",
+          "height": "42.66%"
         },
         "hover": {
-          "left": "69.99%",
-          "top": "35.71%",
-          "width": "15.3%",
-          "height": "47.2%"
+          "left": "69.84%",
+          "top": "36.84%",
+          "width": "14.8%",
+          "height": "42.6%"
         }
       },
-      "shine": "./assets/images/home/Banner-Right-Shining_new.png"
+      "shine": "./assets/images/home/Banner-Right-Shining_new_1213.png"
     },
     "brandLogo": {
       "src": "./assets/images/home/LOGO.png",
       "alt": "義家藝館",
-      "left": "3.2%",
-      "top": "3.8%",
+      "left": "2.44%",
+      "top": "5.27%",
       "width": "18.5%",
       "height": "20%"
     },
     "supportLogos": {
       "src": "./assets/images/layout/partner-logo-new.png",
       "alt": "協助單位",
-      "left": "84.5%",
-      "top": "58%",
+      "left": "85.33%",
+      "top": "58.23%",
       "width": "9%",
       "height": "28%"
     }
@@ -175,29 +175,29 @@
       "title": "特展（左）",
       "href": "#exhibition-right/about",
       "nav": {
-        "image": "./assets/images/home/nav-title-person.png",
-        "imageHover": "./assets/images/home/nav-title-person-Open.png",
+        "image": "./assets/images/home/nav-title-person_new.png",
+        "imageHover": "./assets/images/home/nav-title-person-Open_new.png",
         "left": "16.8%",
-        "bottom": "0%",
+        "bottom": "1.69%",
         "width": "14.7%",
         "height": "10.28%",
         "states": {
           "default": {
             "left": "16.8%",
-            "bottom": "0%",
+            "bottom": "1.69%",
             "width": "14.7%",
             "height": "10.28%"
           },
           "shine": {
             "left": "16.8%",
-            "bottom": "0%",
+            "bottom": "1.69%",
             "width": "14.7%",
             "height": "10.28%"
           },
           "hover": {
-            "left": "16.8%",
-            "bottom": "0%",
-            "width": "14.7%",
+            "left": "17.03%",
+            "bottom": "1.69%",
+            "width": "14.49%",
             "height": "10.28%"
           }
         }
@@ -210,28 +210,28 @@
       "href": "#archive/collection",
       "accent": true,
       "nav": {
-        "image": "./assets/images/home/archive.png",
-        "imageHover": "./assets/images/home/archive-Open.png",
-        "left": "44.58%",
-        "bottom": "0%",
+        "image": "./assets/images/home/archive_new.png",
+        "imageHover": "./assets/images/home/archive_Open_new.png",
+        "left": "44.64%",
+        "bottom": "1.58%",
         "width": "10.89%",
         "height": "10.28%",
         "states": {
           "default": {
-            "left": "44.58%",
-            "bottom": "0%",
+            "left": "44.64%",
+            "bottom": "1.58%",
             "width": "10.89%",
             "height": "10.28%"
           },
           "shine": {
-            "left": "44.58%",
-            "bottom": "0%",
+            "left": "44.64%",
+            "bottom": "1.58%",
             "width": "10.89%",
             "height": "10.28%"
           },
           "hover": {
-            "left": "44.58%",
-            "bottom": "0%",
+            "left": "44.82%",
+            "bottom": "1.63%",
             "width": "10.89%",
             "height": "10.28%"
           }
@@ -244,29 +244,29 @@
       "title": "特展（右）",
       "href": "#exhibition-left/about",
       "nav": {
-        "image": "./assets/images/home/nav-title-door.png",
-        "imageHover": "./assets/images/home/nav-title-door-Open.png",
-        "left": "70.5%",
-        "bottom": "0%",
-        "width": "14.5%",
+        "image": "./assets/images/home/nav-title-door_new.png",
+        "imageHover": "./assets/images/home/nav-title-door-Open_new.png",
+        "left": "68.09%",
+        "bottom": "1.69%",
+        "width": "15.9%",
         "height": "10.28%",
         "states": {
           "default": {
-            "left": "70.5%",
-            "bottom": "0%",
-            "width": "14.5%",
+            "left": "68.09%",
+            "bottom": "1.69%",
+            "width": "15.9%",
             "height": "10.28%"
           },
           "shine": {
-            "left": "70.5%",
-            "bottom": "0%",
-            "width": "14.5%",
+            "left": "68.09%",
+            "bottom": "1.69%",
+            "width": "15.9%",
             "height": "10.28%"
           },
           "hover": {
-            "left": "70.5%",
-            "bottom": "0%",
-            "width": "14.5%",
+            "left": "68.17%",
+            "bottom": "1.69%",
+            "width": "17.64%",
             "height": "10.28%"
           }
         }
